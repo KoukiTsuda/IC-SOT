@@ -14,8 +14,9 @@ os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
 
-BASE_MODEL            = "openai/whisper-medium"  # Whisper のモデル名
-EXPORT_TRAINED_MODEL  = "/home/tsuda/M1_research/IC-SOT/IC-SOT-weight"  # 学習済みモデルの保存フォルダ
+BASE_MODEL            = "openai/whisper-large-v3"  # Whisper のモデル名
+INPUT_DIMENTION       = 128
+EXPORT_TRAINED_MODEL  = "/home/tsuda/M1_research/IC-SOT/IC-SOT-weight-large-v3"  # 学習済みモデルの保存フォルダ
 TRAIN_CSV_ROOT        = "/home/tsuda/M1_research/IC-SOT/make_data_IC/out/1and2spk_timestamp"  # 学習用CSVのあるフォルダ
 NORMALIZE_DIR         = "/home/tsuda/M1_research/IC-SOT/make_data_IC" # テキスト正規化のファイル、句読点削除に使用
 
@@ -176,23 +177,17 @@ from transformers import GenerationMixin
 class TwoChannelWhisper(WhisperForConditionalGeneration):
     def __init__(self, config):
         super().__init__(config)
-        self.fusion = torch.nn.Conv1d(160, 80, kernel_size=1)  # ★追加した層はこれだけ
+        self.fusion = torch.nn.Conv1d(INPUT_DIMENTION * 2, INPUT_DIMENTION, kernel_size=1)   
 
     def forward(self, input_features=None, **kwargs):
         if input_features is not None:
-            input_features = self.fusion(input_features)
+            input_features = self.fusion(input_features.to(self.fusion.weight.dtype)) #ここもlarge-v3で変更
         return super().forward(input_features=input_features, **kwargs)
-    
-    #def generate(self, input_features=None, **kwargs):
-        #if input_features is not None:
-        #    input_features = self.fusion(input_features)
-        #kwargs.pop("labels", None)  # ★generateには不要なので渡さない
-        #return super().generate(input_features=input_features, **kwargs)
     
     #whisperのタイムスタンプ制約を外すため改造した
     def generate(self, input_features=None, **kwargs):
         kwargs.pop("labels", None)
-        input_features = self.fusion(input_features)
+        input_features = self.fusion(input_features.to(self.fusion.weight.dtype)) #ここもlarge-v3で変更
         # 学習と同じプロンプト（notimestamps なし）を自分で渡す
         prompt = torch.tensor([[SOT_ID, LANG_ID, TASK_ID]], device=input_features.device)
         prompt = prompt.repeat(input_features.size(0), 1)
@@ -202,7 +197,8 @@ class TwoChannelWhisper(WhisperForConditionalGeneration):
         )
 
 
-model = TwoChannelWhisper.from_pretrained(BASE_MODEL)
+#model = TwoChannelWhisper.from_pretrained(BASE_MODEL)
+model = TwoChannelWhisper.from_pretrained(BASE_MODEL, dtype=torch.float32) #mideumはdtype=torch.float32いらないけどlarge-v3は必要
 #デコーダ入力時の特殊トークン
 model.generation_config.language = "ja"
 model.generation_config.task = "transcribe"
@@ -288,11 +284,16 @@ training_args = Seq2SeqTrainingArguments(
     output_dir=EXPORT_TRAINED_MODEL,  # change to a repo name of your choice
     per_device_train_batch_size=16,    # GPU１台あたり16件のデータを処理する
     gradient_accumulation_steps=1,     # バッチをいくつためてから勾配を計算するかの設定。
+    optim="adamw_bnb_8bit",            # large-v3だと乗り切らないので追加
     learning_rate=1e-5,                # 学習率
     num_train_epochs=4,               # 学習する総エポック数を指定
-    save_total_limit=4,
-    eval_strategy="epoch",             # 評価のタイミングをエポック単位で行う
-    save_strategy="epoch",             # モデルの保存を行うエポック数
+    save_total_limit=10,
+    #eval_strategy="epoch",             # 評価のタイミングをエポック単位で行う
+    eval_strategy="steps",
+    eval_steps=2500,
+    #save_strategy="epoch",             # モデルの保存を行うエポック数
+    save_strategy="steps",
+    save_steps=2500,
     gradient_checkpointing=True,       # 勾配チェックポイントを有効にすることで、メモリ使用量を削減する
     fp16=True,                         # 16bit精度で学習することで、メモリ使用量を削減する 
     per_device_eval_batch_size=8,      # GPU１台あたり8件のデータを処理する
@@ -322,4 +323,5 @@ trainer = Seq2SeqTrainer(
     processing_class=processor.feature_extractor,  #トークナイザー
 )
 
-trainer.train(resume_from_checkpoint=f"{EXPORT_TRAINED_MODEL}/checkpoint-11604")  # 学習再開する場合はコメントアウトを外す
+trainer.train()  # 学習を開始する
+#trainer.train(resume_from_checkpoint=f"{EXPORT_TRAINED_MODEL}/checkpoint-11604")  # 学習再開する場合はコメントアウトを外す

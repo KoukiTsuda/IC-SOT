@@ -1,0 +1,22 @@
+DatasetDict({
+    train: Dataset({
+        features: ['conversationID', 'groupID', 'startTime', 'endTime', 'IC1', 'IC2', 'IC1_audio_path', 'IC2_audio_path', 'IC1_segments', 'IC2_segments'],
+        num_rows: 185681
+    })
+    dev: Dataset({
+        features: ['conversationID', 'groupID', 'startTime', 'endTime', 'IC1', 'IC2', 'IC1_audio_path', 'IC2_audio_path', 'IC1_segments', 'IC2_segments'],
+        num_rows: 13167
+    })
+})
+train 最大ラベル長: 73
+dev 最大ラベル長: 41
+DatasetDict({
+    train: Dataset({
+        features: ['input_features', 'labels'],
+        num_rows: 32
+    })
+    dev: Dataset({
+        features: ['input_features', 'labels'],
+        num_rows: 8
+    })
+})

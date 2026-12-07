@@ -14,13 +14,13 @@ TEST_CSV_ROOT  = "/home/tsuda/M1_research/IC-SOT/make_data_IC/out/1and2spk_times
 #TEST_CSV      = "/home/tsuda/M1_research/IC-SOT/make_data_名市大/out/1and2spk_timestamp"  # テストCSVのあるフォルダ
 EVAL_TMP       = "/home/tsuda/M1_research/IC-SOT/eval_tmp"  # 一時ファイルの置き場
 NORMALIZE_DIR  = "/home/tsuda/M1_research/IC-SOT/make_data_IC" # テキスト正規化のファイル、句読点削除に使用
-RESULT_CSV     = "result/test_predictions_timestamp.csv"  # 推論結果の保存先
+RESULT_CSV     = "result/test_predictions_timestamp_common_IC0A_IC0B.csv"  # 推論結果の保存先
 
 ts_dataset = load_dataset(
     "csv",
     data_files={
         #"test":  "/home/tsuda/M1_research/IC-SOT/make_data_IC/out/2spk_timestamp/test.csv",
-        "test":  f"{TEST_CSV_ROOT}/test.csv",
+        "test":  f"{TEST_CSV_ROOT}/test_both_IC0A_IC0B.csv",
     },
     keep_default_na=False,
 )

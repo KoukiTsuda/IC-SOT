@@ -1,4 +1,8 @@
+eval_tmp
 IC-SOT-weight/
+IC-SOT-weight-large-v3/
+make_data_SOT-ziriki/SOT-weight/
 make_data_*/out/
 __pycache__/
-make_data_IC-ziriki
+result/
+説明書

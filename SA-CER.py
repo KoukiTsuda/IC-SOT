@@ -1,17 +1,28 @@
 import csv
 import re
 import sys
-import json
+import unicodedata   # 先頭の import に追加
+import fugashi
+tagger = fugashi.Tagger()   
 from collections import defaultdict
 
 # ===== 設定 =====
-PRED_CSV      = "/home/tsuda/M1_research/IC-SOT/result/test_predictions_timestamp.csv"
-TEST_CSV      = "/home/tsuda/M1_research/IC-SOT/make_data_IC/out/1and2spk_timestamp/test.csv"
+PRED_CSV      = "/home/tsuda/M1_research/IC-SOT/result/test_predictions_timestamp_common_IC0A_IC0B.csv"
+TEST_CSV      = "/home/tsuda/M1_research/IC-SOT/make_data_IC-ziriki/out/1and2spk_timestamp/test_both_IC0A_IC0B.csv"
 NORMALIZE_DIR = "/home/tsuda/M1_research/IC-SOT/make_data_IC"   # cejc_normalize.py のあるフォルダ
 MAX_DURATION  = 30.0                     # テスト用プログラムの filter と同じ値にする
 #OUT_GROUP_CSV = "result/test_cer_per_group.csv"
 #OUT_FILE_CSV  = "result/test_cer_per_file.csv"
 # ================
+
+def to_kana(text):
+    text = unicodedata.normalize("NFKC", text)   # 全角/半角をそろえる
+    text = normalize(text)                       # 記号・空白を除去
+    out = []
+    for w in tagger(text):                       # 単語に分割
+        k = w.feature.kana                       # 各単語の読み（カタカナ）
+        out.append(k if k else w.surface)        # 辞書にない語は表記のまま
+    return "".join(out)
 
 sys.path.append(NORMALIZE_DIR)
 from cejc_normalize import normalize

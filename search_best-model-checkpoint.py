@@ -2,7 +2,7 @@ import json
 import glob
 import os
 
-WEIGHT_DIR = "/home/tsuda/M1_research/IC-SOT/IC-SOT-weight"
+WEIGHT_DIR = "/home/tsuda/M1_research/IC-SOT/IC-SOT-weight-large-v3"
 
 # 一番ステップ数が大きいチェックポイントの trainer_state.json を読む
 ckpts = sorted(glob.glob(f"{WEIGHT_DIR}/checkpoint-*"), key=lambda p: int(p.split("-")[-1]))
